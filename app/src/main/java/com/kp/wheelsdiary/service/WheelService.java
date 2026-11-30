@@ -28,7 +28,13 @@ public class WheelService {
     private static void fillWheels() throws ExecutionException, InterruptedException {
         WheelsAsyncTask task = new WheelsAsyncTask(WheelTaskRequests.BY_USER_ID,currentUser.getId(),new WheelHttpClient());
         String s = task.execute().get();
+        if (s == null || s.equals("ERROR")) {
+            return;
+        }
         Wheel[] wheelArray = gson.fromJson(s, Wheel[].class);
+        if (wheelArray == null) {
+            return;
+        }
         for(Wheel w : wheelArray) {
 
             wheels.put(w.getName(),w);

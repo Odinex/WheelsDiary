@@ -219,7 +219,6 @@ public class WheelsActivity extends AppCompatActivity {
                     openNewTab.setAction("OK", new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            // TODO refresh data for the car
                         }
                     }).show(); // Don’t forget to show!
                 }

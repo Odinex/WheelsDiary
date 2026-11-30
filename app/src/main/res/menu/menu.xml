@@ -4,7 +4,7 @@
     <item
         android:id="@+id/action_settings"
         android:orderInCategory="100"
-        android:title="Settings"
+        android:title="@string/reminder_settings_title"
         app:showAsAction="never"/>
 
     <item
@@ -14,4 +14,10 @@
         android:icon="@drawable/ic_action_location_found"
         app:showAsAction="always"
         />
+
+    <item
+        android:id="@+id/action_logout"
+        android:orderInCategory="102"
+        android:title="@string/action_logout"
+        app:showAsAction="never"/>
 </menu>

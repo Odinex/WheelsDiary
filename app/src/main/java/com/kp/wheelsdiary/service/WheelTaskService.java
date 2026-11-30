@@ -56,7 +56,7 @@ public class WheelTaskService {
         return WheelTaskService.wheelTasks;
     }
 
-    private static void getWheelTasksByUserId(Context ctx) throws ExecutionException, InterruptedException {
+    private static Gson newDateGson() {
         GsonBuilder builder = new GsonBuilder();
 
         // Register an adapter to manage the date types as long values
@@ -66,15 +66,39 @@ public class WheelTaskService {
                 return new Date(json.getAsJsonPrimitive().getAsLong());
             }
         });
+        return builder.create();
+    }
 
-        Gson gson = builder.create();
+    private static void getWheelTasksByUserId(Context ctx) throws ExecutionException, InterruptedException {
         if (WheelService.getCurrentUser() != null) {
             WheelTasksAsyncTask wheelTasksAsyncTask = new WheelTasksAsyncTask(WheelTaskRequests.BY_USER_ID,
                     SaveSharedPreference.getUserName(ctx).getId(), new WheelTaskHttpClient());
             String json = wheelTasksAsyncTask.execute().get();
-            WheelTask[] wheelTaskArray = gson.fromJson(json, WheelTask[].class);
-            wheelTasks.addAll(Arrays.asList(wheelTaskArray));
+            if (json == null || json.equals("ERROR")) {
+                return;
+            }
+            WheelTask[] wheelTaskArray = newDateGson().fromJson(json, WheelTask[].class);
+            if (wheelTaskArray != null) {
+                wheelTasks.addAll(Arrays.asList(wheelTaskArray));
+            }
         }
+    }
+
+    public static List<WheelTask> fetchTasksFromServer(Context ctx) {
+        List<WheelTask> result = new ArrayList<>();
+        Long userId = SaveSharedPreference.getUserName(ctx).getId();
+        if (userId == null || userId == -1L) {
+            return result;
+        }
+        String json = new WheelTaskHttpClient().getWheelTasksByUserId(String.valueOf(userId));
+        if (json == null || json.equals("ERROR")) {
+            return result;
+        }
+        WheelTask[] wheelTaskArray = newDateGson().fromJson(json, WheelTask[].class);
+        if (wheelTaskArray != null) {
+            result.addAll(Arrays.asList(wheelTaskArray));
+        }
+        return result;
     }
 
     private static Date scheduleDateAfterMonths(int i) {
@@ -146,12 +170,16 @@ public class WheelTaskService {
     }
 
     public static int countUpcomingTasks() {
+        return countUpcomingTasks(wheelTasks);
+    }
+
+    public static int countUpcomingTasks(List<WheelTask> tasks) {
         int counter = 0;
         Calendar cal = Calendar.getInstance();
         cal.setTime(new Date());
         cal.add(Calendar.DAY_OF_YEAR,7);
-        for(WheelTask task : wheelTasks) {
-            if(task.getDateScheduled().before(cal.getTime())) {
+        for(WheelTask task : tasks) {
+            if(task.getDateScheduled() != null && task.getDateScheduled().before(cal.getTime())) {
                 counter++;
             }
         }
