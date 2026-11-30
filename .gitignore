@@ -12,3 +12,6 @@
 /captures
 .externalNativeBuild
 .cxx
+/keystore.properties
+/app/build
+/app/src/debug/AndroidManifest.xml.local
