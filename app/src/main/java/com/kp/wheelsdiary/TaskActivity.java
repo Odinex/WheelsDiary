@@ -9,6 +9,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.kp.wheelsdiary.dto.WheelTask;
 import com.kp.wheelsdiary.dto.Wheel;
 import com.kp.wheelsdiary.enums.TaskTypeEnum;
+import com.kp.wheelsdiary.notifications.TaskReminderScheduler;
 import com.kp.wheelsdiary.service.WheelTaskService;
 import com.kp.wheelsdiary.service.WheelService;
 
@@ -127,6 +128,7 @@ public class TaskActivity extends AppCompatActivity {
                     Intent returnIntent = new Intent();
                     try {
                         WheelTaskService.deleteWheelTask(currentWheelTask.getId());
+                        TaskReminderScheduler.cancelTaskReminder(TaskActivity.this, currentWheelTask.getId());
 
                         setResult(Activity.RESULT_OK, returnIntent);
 
@@ -169,6 +171,7 @@ public class TaskActivity extends AppCompatActivity {
                             }
                             try {
                                 WheelTaskService.saveTask(wheelTask);
+                                TaskReminderScheduler.scheduleTaskReminder(TaskActivity.this, wheelTask);
                             } catch (Exception e) {
                                 e.printStackTrace();
                                 Intent returnIntent = new Intent();
@@ -186,6 +189,7 @@ public class TaskActivity extends AppCompatActivity {
 
                             try {
                                 WheelTaskService.updateTask(currentWheelTask);
+                                TaskReminderScheduler.scheduleTaskReminder(TaskActivity.this, currentWheelTask);
                             } catch (Exception e) {
                                 e.printStackTrace();
                                 Intent returnIntent = new Intent();

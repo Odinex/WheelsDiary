@@ -4,20 +4,18 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.cardview.widget.CardView;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlarmManager;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -43,7 +41,8 @@ import com.kp.wheelsdiary.dto.User;
 import com.kp.wheelsdiary.dto.WheelTask;
 import com.kp.wheelsdiary.dto.Wheel;
 import com.kp.wheelsdiary.enums.TaskTypeEnum;
-import com.kp.wheelsdiary.service.NotificationService;
+import com.kp.wheelsdiary.notifications.TaskReminderScheduler;
+import com.kp.wheelsdiary.service.UserService;
 import com.kp.wheelsdiary.service.WheelTaskService;
 import com.kp.wheelsdiary.service.WheelService;
 import com.kp.wheelsdiary.ui.login.LoginActivity;
@@ -63,6 +62,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     private static final int ADD_TASK_RESULT = 345;
     public static final int EDIT_TASK_INTENT = 456;
     private static final int WHEELS_RESULT = 567;
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 678;
     DrawerLayout drawerLayout;
     CollapsingToolbarLayout collapsingToolbarLayout;
     Toolbar toolbar;
@@ -112,7 +112,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                     setupActivity();
                 }
                 if (resultCode == Activity.RESULT_CANCELED) {
-                    // Not logged in
+                    finish();
                 }
             } else if (requestCode == ADD_WHEEL_RESULT) {
                 if (resultCode == Activity.RESULT_OK) {
@@ -127,7 +127,6 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                     openNewTab.setAction("OK", new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            // TODO refresh data for the car
                         }
                     }).show(); // Don’t forget to show!
                 }
@@ -251,12 +250,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         });
         Objects.requireNonNull(tabLayout.getTabAt(0)).select();
 
-        AlarmManager manager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-
-        Intent alarmIntent = new Intent(this, NotificationService.class);
-        PendingIntent pendingIntent = PendingIntent.getService(this,0,alarmIntent,0);
-        if (manager != null) {
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, 0, pendingIntent);
+        TaskReminderScheduler.scheduleDailySummary(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_PERMISSION_REQUEST);
         }
 
     }
@@ -278,8 +278,40 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 if (drawerLayout != null)
                     drawerLayout.openDrawer(GravityCompat.START);
                 return true;
+            case R.id.action_settings:
+                showReminderSettingsDialog();
+                return true;
+            case R.id.action_logout:
+                logout();
+                return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void showReminderSettingsDialog() {
+        final String[] options = getResources().getStringArray(R.array.reminder_lead_options);
+        int current = TaskReminderScheduler.leadDaysToIndex(TaskReminderScheduler.getLeadDays(this));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.reminder_settings_title)
+                .setSingleChoiceItems(options, current, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        TaskReminderScheduler.setLeadDays(MainActivity.this, TaskReminderScheduler.LEAD_DAY_OPTIONS[which]);
+                        dialog.dismiss();
+                    }
+                })
+                .show();
+    }
+
+    private void logout() {
+        SaveSharedPreference.clear(this);
+        UserService.getInstance().logout();
+        WheelService.setCurrentUser(null);
+        WheelService.clearWheels();
+        WheelTaskService.clearTasks();
+        TaskReminderScheduler.cancelAll(this);
+        Intent loginIntent = new Intent(this, LoginActivity.class);
+        startActivityForResult(loginIntent, LOGIN_RESULT);
     }
 
     @Override
@@ -358,6 +390,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void addTabsAndSelectCombinedTab() throws ExecutionException, InterruptedException {
+        tabLayout.removeAllTabs();
         TabLayout.Tab all = tabLayout.newTab().setText(ALL);
         tabLayout.addTab(all);
         addTabs(tabLayout);
@@ -420,6 +453,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         cardLayout.removeAllViews();
         WheelTaskService.clearTasks();
         List<WheelTask> wheelTasks = getTasks(tabName, this);
+        for (WheelTask wheelTask : wheelTasks) {
+            TaskReminderScheduler.scheduleTaskReminder(this, wheelTask);
+        }
 
         DisplayMetrics displayMetrics = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
