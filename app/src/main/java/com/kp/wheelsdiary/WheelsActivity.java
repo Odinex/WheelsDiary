@@ -146,7 +146,7 @@ public class WheelsActivity extends AppCompatActivity {
             titleTextView.setLayoutParams(layoutParamsText);
             titleTextView.setText(wheel.getName());
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                titleTextView.setTextAppearance(R.style.TextAppearance_AppCompat_Title);
+                titleTextView.setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Title);
             }
             titleTextView.setTextColor(Color.WHITE);
             textLayout.addView(titleTextView);

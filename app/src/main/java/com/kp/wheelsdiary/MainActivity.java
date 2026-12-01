@@ -273,17 +273,17 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                if (drawerLayout != null)
-                    drawerLayout.openDrawer(GravityCompat.START);
-                return true;
-            case R.id.action_settings:
-                showReminderSettingsDialog();
-                return true;
-            case R.id.action_logout:
-                logout();
-                return true;
+        int itemId = item.getItemId();
+        if (itemId == android.R.id.home) {
+            if (drawerLayout != null)
+                drawerLayout.openDrawer(GravityCompat.START);
+            return true;
+        } else if (itemId == R.id.action_settings) {
+            showReminderSettingsDialog();
+            return true;
+        } else if (itemId == R.id.action_logout) {
+            logout();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -505,7 +505,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 titleTextView.setText(wheelTask.getOtherTaskType());
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                titleTextView.setTextAppearance(R.style.TextAppearance_AppCompat_Title);
+                titleTextView.setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Title);
             }
             titleTextView.setTextColor(Color.WHITE);
             textLayout.addView(titleTextView);
