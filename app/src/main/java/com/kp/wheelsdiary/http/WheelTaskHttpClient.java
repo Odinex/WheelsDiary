@@ -30,13 +30,14 @@ public class WheelTaskHttpClient {
         System.out.println(request.toString());
         Call call = client.newCall(request);
         try (Response response = call.execute()) {
-            String responseString = response.body().string();
-            // TODO check response code and add condition
-            return responseString;
+            if (!response.isSuccessful() || response.body() == null) {
+                return "ERROR";
+            }
+            return response.body().string();
         }catch (Exception e) {
             e.printStackTrace();
         }
-        return null;
+        return "ERROR";
     }
 
     public String saveWheelTask(WheelTask wheelTask) {
@@ -82,12 +83,14 @@ public class WheelTaskHttpClient {
         System.out.println(request.toString());
         Call call = client.newCall(request);
         try (Response response = call.execute()) {
-            String responseString = response.body().string();
-            return responseString;
+            if (!response.isSuccessful() || response.body() == null) {
+                return "ERROR";
+            }
+            return response.body().string();
         }catch (Exception e) {
             e.printStackTrace();
         }
-        return null;
+        return "ERROR";
     }
 
     public String deleteWheelTask(Long wheelTaskId) {

@@ -50,7 +50,6 @@ public class UserService {
 
     public void logout() {
         user = null;
-        // TODO
     }
 
     private void setLoggedInUser(User user) {
@@ -62,7 +61,6 @@ public class UserService {
     public void login(String username, String password, final LoginCallBack callBack, Context context) throws ExecutionException, InterruptedException {
 // Request a string response from the provided URL.
         WheelService.setCurrentUser(null);
-        System.out.println(username + password);
         JSONObject jsonObject = new JSONObject();
         try {
             jsonObject.put("username", username);
@@ -98,7 +96,6 @@ public class UserService {
 
     public void register(final String username, final String password, Context context, final LoginCallBack callBack) throws ExecutionException, InterruptedException {
         WheelService.setCurrentUser(null);
-        System.out.println(username + password);
         JSONObject jsonObject = new JSONObject();
         try {
             jsonObject.put("username", username);

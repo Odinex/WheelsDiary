@@ -32,4 +32,12 @@ public class SaveSharedPreference
         user.setName(name);
         return user;
     }
+
+    public static void clear(Context ctx)
+    {
+        SharedPreferences.Editor editor = getSharedPreferences(ctx).edit();
+        editor.remove(PREF_USER_NAME);
+        editor.remove(PREF_USER_ID);
+        editor.apply();
+    }
 }
